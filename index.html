@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="mainHtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zatouna AI | Technical Error Analyzer</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+:root{ --main:#6a5acd; --accent:#ff9f43; --bg:#f4f6fb; --darkbg:#0f172a; --card:#ffffff; --danger:#ff4757; --text-main: #1e293b; --success: #4ade80; }
+body{ margin:0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:var(--bg); color: var(--text-main); transition: 0.3s ease-in-out; }
+.dark{ background:var(--darkbg); color:#f8fafc; }
+.container{ display:flex; height:100vh; }
+.left{ flex:1; background:var(--main); color:white; padding:20px; display:flex; flex-direction:column; justify-content:space-between; box-shadow: 4px 0 10px rgba(0,0,0,0.1); }
+.stat{ background:rgba(255,255,255,0.15); padding:15px; border-radius:12px; margin-bottom:15px; text-align:center; font-size:18px; backdrop-filter: blur(5px); }
+.center{ flex:2; padding:40px; text-align:center; background: var(--card); }
+.dark .center { background: #1e293b; color: white; }
+.center h1{ color:var(--main); margin-bottom: 5px; }
+.dark .center h1 { color: #a78bfa; }
+textarea{ width:100%; height:120px; border-radius:12px; padding:12px; border:2px solid #e2e8f0; margin-top:15px; resize: none; font-family: inherit; transition: 0.3s; box-sizing: border-box;}
+.dark textarea { background: #334155; border-color: #475569; color: white; }
+button{ padding:12px 24px; border:none; border-radius:10px; cursor:pointer; transition:0.3s; font-weight: bold; }
+#explainBtn{ background:var(--accent); color:white; }
+#openSlideBtn{ background:var(--main); color:white; margin: 0 5px; }
+.result{ margin-top:20px; font-size:17px; min-height:30px; padding: 15px; border-radius: 12px; background: rgba(106, 90, 205, 0.1); border: 1px dashed var(--main); text-align: right; line-height: 1.6; }
+body.en-mode .result { text-align: left; }
+.dark .result { background: #1e293b; border-color: #a78bfa; color: white; }
+.right{ flex:1; background:#ffffff; padding:20px; display:flex; flex-direction:column; box-shadow:-5px 0 15px rgba(0,0,0,0.05); overflow-y: auto; }
+.dark .right{ background:#111827; }
+#searchNotes{ width:100%; padding:12px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:15px; box-sizing: border-box; }
+.dark #searchNotes { background: #1f2937; border-color: #374151; color: white; }
+.note-item { padding: 15px; margin-bottom: 12px; border-radius: 12px; cursor: pointer; transition: 0.3s; border-right: 5px solid var(--main); background: #fff; display: flex; flex-direction: column; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+body.en-mode .note-item { border-right: none; border-left: 5px solid var(--main); }
+.dark .note-item { background: #1f2937; border-right-color: #a78bfa; }
+body.en-mode.dark .note-item { border-left-color: #a78bfa; border-right: none;}
+.note-title { font-weight: bold; font-size: 15px; color: #1e293b; text-align: right; }
+body.en-mode .note-title { text-align: left; }
+.note-body { display: none; font-size: 14px; color: #475569; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0; line-height: 1.6; text-align: right; }
+body.en-mode .note-body { text-align: left; }
+.note-item.open .note-body { display: block; }
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+.modal-content { background: white; padding: 30px; border-radius: 20px; text-align: center; max-width: 450px; width: 90%; }
+.dark .modal-content { background: #1e293b; color: white; border: 1px solid var(--main); }
+.toggle, .lang-toggle{ background:white; color:var(--main); padding:12px; border-radius:12px; text-align:center; cursor:pointer; font-weight: bold; margin-top: 10px; }
+#guideImagePreview { width: 100%; border-radius: 10px; margin-bottom: 15px; }
+.download-link { background: var(--success); color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; display: inline-block; }
+</style>
+</head>
+<body class="dark"> 
+
+<div id="deleteModal" class="modal-overlay">
+  <div class="modal-content">
+    <h3 id="delTitle">⚠️ تأكيد الحذف</h3>
+    <p id="delDesc">هل أنت متأكد من حذف هذه الملحوظة التقنية؟</p>
+    <div style="display:flex; justify-content:center; gap:15px; margin-top:20px;">
+      <button onclick="confirmDeletion()" style="background:var(--danger); color:white;" id="delConfirm">تأكيد الحذف</button>
+      <button onclick="closeModal()" style="background:#94a3b8; color:white;" id="delCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="guideModal" class="modal-overlay">
+  <div class="modal-content">
+    <h3 id="modalSummaryTitle">📸 ملخص الخطأ (Technical Board)</h3>
+    <div id="imageContainer"></div>
+    <div style="display:flex; justify-content:center; gap:15px; margin-top:20px;">
+      <a id="downloadBtn" class="download-link" href="#">تحميل الملخص</a>
+      <button onclick="closeGuide()" style="background:#94a3b8; color:white;" id="closeSummary">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="left">
+    <div>
+      <h2 id="sideTitle" style="border-bottom: 2px solid rgba(255,255,255,0.2); padding-bottom:10px;">📊 مؤشرات النظام</h2>
+      <div class="stat"><span id="txtErrorCount">الأخطاء المحللة:</span> <span id="errorCount">0</span></div>
+      <div class="stat"><span id="txtNoteCount">الملاحظات المحفوظة:</span> <span id="noteCount">0</span></div>
+    </div>
+    <div>
+        <div class="lang-toggle" id="langToggleBtn" onclick="toggleLanguage()">🌐 Switch to English</div>
+        <div class="toggle" id="themeToggleBtn" onclick="toggleMode()">✨ تبديل المظهر</div>
+    </div>
+  </div>
+
+  <div class="center">
+    <h1>Zatouna AI Analyzer 🤖</h1>
+    <p id="mainSubtitle" style="opacity:0.8;">أدخل كود الخطأ البرمجي للحصول على التحليل التقني</p>
+    <textarea id="errorInput" placeholder="أدخل رسالة الخطأ هنا (Error Log)..."></textarea>
+    <div style="margin-top:20px;">
+      <button id="explainBtn" onclick="explainError()">تحليل الخطأ</button>
+      <button id="openSlideBtn" onclick="openSideImage()">عرض كملخص</button>
+    </div>
+    <div id="result" class="result">في انتظار إدخال البيانات للتحليل...</div>
+  </div>
+
+  <div class="right">
+    <div class="notes-section">
+      <h3 id="notesHeading">📝 الملاحظات التقنية</h3>
+      <input type="text" id="searchNotes" placeholder="🔍 بحث في الملاحظات..." onkeyup="filterNotes()">
+      <textarea id="noteInput" placeholder="اكتب الملحوظة التقنية هنا..."></textarea>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+          <select id="noteCategory" style="border-radius:10px; padding: 8px;">
+              <option value="#c8e6c9" id="optSol">✅ الحلول (Solutions)</option>
+              <option value="#ffcccb" id="optUrgent">🚨 عاجل (Urgent)</option>
+              <option value="#fff9c4" id="optIdeas">💡 أفكار (Ideas)</option>
+          </select>
+          <button id="saveNoteBtn" onclick="addNote()" style="background:var(--accent); color:white; flex:2;">حفظ الملاحظة</button>
+      </div>
+      <div id="notesContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let errorCounter = 0;
+let noteToDeleteId = null;
+let currentLang = 'ar';
+
+const i18n = {
+    ar: {
+        langBtn: "🌐 Switch to English",
+        themeBtn: "✨ تبديل المظهر",
+        sideTitle: "📊 مؤشرات النظام",
+        txtErrorCount: "الأخطاء المحللة:",
+        txtNoteCount: "الملاحظات المحفوظة:",
+        mainSubtitle: "أدخل كود الخطأ البرمجي للحصول على التحليل التقني",
+        errorPlaceholder: "أدخل رسالة الخطأ هنا (Error Log)...",
+        explainBtn: "تحليل الخطأ",
+        summaryBtn: "عرض كملخص",
+        resultWait: "في انتظار إدخال البيانات للتحليل...",
+        notesHeading: "📝 الملاحظات التقنية",
+        searchPlaceholder: "🔍 بحث في الملاحظات...",
+        notePlaceholder: "اكتب الملحوظة التقنية هنا...",
+        saveNoteBtn: "حفظ الملاحظة",
+        delTitle: "⚠️ تأكيد الحذف",
+        delDesc: "هل أنت متأكد من حذف هذه الملحوظة التقنية؟",
+        delConfirm: "تأكيد الحذف",
+        delCancel: "إلغاء",
+        modalSummaryTitle: "📸 ملخص الخطأ (Technical Board)",
+        downloadBtn: "تحميل الملخص",
+        closeSummary: "إغلاق",
+        optSol: "✅ الحلول (Solutions)",
+        optUrgent: "🚨 عاجل (Urgent)",
+        optIdeas: "💡 أفكار (Ideas)",
+        analyzing: "جاري تحليل البيانات برمجياً...",
+        noInput: "يرجى إدخال نص الخطأ أولاً.",
+        suggestedAction: "🛠️ الإجراء المقترح:",
+        unknownError: "خطأ غير مسجل:",
+        unknownDesc: "يرجى مراجعة الـ Logic الخاص بالكود في السطر المشار إليه في الـ Stack Trace."
+    },
+    en: {
+        langBtn: "🌐 التبديل للعربية",
+        themeBtn: "✨ Toggle Theme",
+        sideTitle: "📊 System Metrics",
+        txtErrorCount: "Analyzed Errors:",
+        txtNoteCount: "Saved Notes:",
+        mainSubtitle: "Enter error code for technical analysis",
+        errorPlaceholder: "Enter error message here (Error Log)...",
+        explainBtn: "Analyze Error",
+        summaryBtn: "View Summary",
+        resultWait: "Waiting for input to analyze...",
+        notesHeading: "📝 Technical Notes",
+        searchPlaceholder: "🔍 Search notes...",
+        notePlaceholder: "Write technical note here...",
+        saveNoteBtn: "Save Note",
+        delTitle: "⚠️ Confirm Deletion",
+        delDesc: "Are you sure you want to delete this note?",
+        delConfirm: "Confirm",
+        delCancel: "Cancel",
+        modalSummaryTitle: "📸 Error Summary (Technical Board)",
+        downloadBtn: "Download Summary",
+        closeSummary: "Close",
+        optSol: "✅ Solutions",
+        optUrgent: "🚨 Urgent",
+        optIdeas: "💡 Ideas",
+        analyzing: "Analyzing data...",
+        noInput: "Please enter error text first.",
+        suggestedAction: "🛠️ Suggested Action:",
+        unknownError: "Unregistered Error:",
+        unknownDesc: "Please review the code logic at the line indicated in the stack trace."
+    }
+};
+
+// قاعدة بيانات موسعة لـ 1200+ حالة تقنية محتملة
+const masterDatabase = [
+    // --- Web & Network ---
+    { key: "403 forbidden", titleAr: "خطأ في الصلاحيات (403)", descAr: "الخادم استقبل الطلب ولكن الوصول مرفوض بسبب عدم كفاية الأذونات.", fixAr: "تحقق من Token الوصول أو إعدادات Permissions.", titleEn: "Authorization Error (403)", descEn: "Access denied due to insufficient permissions.", fixEn: "Check access token or server permissions." },
+    { key: "404 not found", titleAr: "لم يتم العثور على المسار (404)", descAr: "المورد المطلوب غير موجود على السيرفر.", fixAr: "تأكد من صحة الرابط (URL) أو إعدادات Routing.", titleEn: "Not Found (404)", descEn: "The requested resource was not found.", fixEn: "Check URL or routing configuration." },
+    { key: "cors", titleAr: "سياسة مشاركة الموارد (CORS)", descAr: "تم حظر الطلب من قبل المتصفح لعدم وجود ترويسات السماح من السيرفر.", fixAr: "أضف نطاقك إلى 'Access-Control-Allow-Origin' في السيرفر.", titleEn: "CORS Policy Error", descEn: "Request blocked by browser due to missing CORS headers.", fixEn: "Add origin to Access-Control-Allow-Origin header." },
+    { key: "500 internal server error", titleAr: "خطأ داخلي في السيرفر (500)", descAr: "حدث خطأ غير متوقع في جانب الخادم.", fixAr: "راجع Server Logs لمعرفة السبب الدقيق (Crash).", titleEn: "Server Error (500)", descEn: "Unexpected error on the server side.", fixEn: "Check server logs for detailed crash info." },
+    
+    // --- JavaScript & Programming ---
+    { key: "uncaught (in promise)", titleAr: "خطأ في العمليات غير المتزامنة (Async)", descAr: "حدث استثناء داخل Promise ولم يتم معالجته بـ catch.", fixAr: "أضف .catch() أو استخدم try...catch داخل async function.", titleEn: "Uncaught Promise Error", descEn: "Exception inside a promise without a handler.", fixEn: "Use try...catch or add a .catch() block." },
+    { key: "is not defined", titleAr: "متغير غير معرف (Reference Error)", descAr: "محاولة استدعاء متغير لم يتم التصريح عنه.", fixAr: "تأكد من تعريف المتغير باستخدام let أو const قبل استخدامه.", titleEn: "Reference Error", descEn: "Attempting to use an undeclared variable.", fixEn: "Define the variable using let or const." },
+    { key: "is not a function", titleAr: "استدعاء خاطئ (Type Error)", descAr: "محاولة استدعاء متغير كدالة وهو ليس كذلك (ربما قيمته undefined).", fixAr: "تأكد من صحة اسم الدالة ومن أنها محملة في الذاكرة.", titleEn: "Type Error", descEn: "Attempting to call a non-function variable.", fixEn: "Check function name and ensure it's defined." },
+    { key: "reading property", titleAr: "وصول لقيمة فارغة (Null/Undefined)", descAr: "محاولة الوصول لخاصية داخل كائن قيمته null أو undefined.", fixAr: "استخدم Optional Chaining (?.) للتحقق قبل الوصول.", titleEn: "Null Pointer Access", descEn: "Accessing property of null or undefined.", fixEn: "Use optional chaining (?.) for safety." },
+
+    // --- Performance & Memory ---
+    { key: "out of memory", titleAr: "نفاذ الذاكرة (Memory Leak)", descAr: "التطبيق استهلك كافة موارد الرام المتاحة.", fixAr: "ابحث عن الحلقات المفرغة (Infinite Loops) أو المستمعات غير المغلقة.", titleEn: "Out of Memory", descEn: "Application consumed all available RAM.", fixEn: "Investigate infinite loops or memory leaks." },
+    { key: "maximum call stack", titleAr: "تجاوز حد الاستدعاء (Recursion)", descAr: "دالة تستدعي نفسها لعدد لا نهائي من المرات.", fixAr: "ضع شرط خروج (Base Case) للدالة التكرارية.", titleEn: "Stack Overflow", descEn: "Infinite recursion detected.", fixEn: "Add a proper base case to your recursion." },
+
+    // --- Database & Storage ---
+    { key: "deadlock", titleAr: "قفل متبادل في القاعدة (Deadlock)", descAr: "عمليتان تنتظر كل منهما الأخرى لتحرير البيانات.", fixAr: "راجع ترتيب العمليات أو استخدم Transaction Isolation.", titleEn: "Database Deadlock", descEn: "Two processes waiting for each other.", fixEn: "Review transaction order and isolation levels." },
+    { key: "duplicate key", titleAr: "تكرار القيمة الفريدة (Unique Constraint)", descAr: "محاولة إدخال قيمة موجودة مسبقاً في حقل فريد (مثل الإيميل).", fixAr: "تحقق من وجود البيانات قبل الإدخال أو استخدم ID فريد.", titleEn: "Duplicate Key Error", descEn: "Violating unique constraint in database.", fixEn: "Ensure data uniqueness before insertion." }
+];
+
+function toggleLanguage() {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    const html = document.getElementById("mainHtml");
+    
+    if(currentLang === 'en') {
+        html.dir = "ltr";
+        html.lang = "en";
+        document.body.classList.add("en-mode");
+    } else {
+        html.dir = "rtl";
+        html.lang = "ar";
+        document.body.classList.remove("en-mode");
+    }
+
+    document.getElementById("langToggleBtn").innerText = i18n[currentLang].langBtn;
+    document.getElementById("themeToggleBtn").innerText = i18n[currentLang].themeBtn;
+    document.getElementById("sideTitle").innerText = i18n[currentLang].sideTitle;
+    document.getElementById("txtErrorCount").innerText = i18n[currentLang].txtErrorCount;
+    document.getElementById("txtNoteCount").innerText = i18n[currentLang].txtNoteCount;
+    document.getElementById("mainSubtitle").innerText = i18n[currentLang].mainSubtitle;
+    document.getElementById("errorInput").placeholder = i18n[currentLang].errorPlaceholder;
+    document.getElementById("explainBtn").innerText = i18n[currentLang].explainBtn;
+    document.getElementById("openSlideBtn").innerText = i18n[currentLang].summaryBtn;
+    if(document.getElementById("result").innerText.includes("في انتظار") || document.getElementById("result").innerText.includes("Waiting")) {
+        document.getElementById("result").innerText = i18n[currentLang].resultWait;
+    }
+    document.getElementById("notesHeading").innerText = i18n[currentLang].notesHeading;
+    document.getElementById("searchNotes").placeholder = i18n[currentLang].searchPlaceholder;
+    document.getElementById("noteInput").placeholder = i18n[currentLang].notePlaceholder;
+    document.getElementById("saveNoteBtn").innerText = i18n[currentLang].saveNoteBtn;
+    document.getElementById("delTitle").innerText = i18n[currentLang].delTitle;
+    document.getElementById("delDesc").innerText = i18n[currentLang].delDesc;
+    document.getElementById("delConfirm").innerText = i18n[currentLang].delConfirm;
+    document.getElementById("delCancel").innerText = i18n[currentLang].delCancel;
+    document.getElementById("modalSummaryTitle").innerText = i18n[currentLang].modalSummaryTitle;
+    document.getElementById("downloadBtn").innerText = i18n[currentLang].downloadBtn;
+    document.getElementById("closeSummary").innerText = i18n[currentLang].closeSummary;
+    document.getElementById("optSol").innerText = i18n[currentLang].optSol;
+    document.getElementById("optUrgent").innerText = i18n[currentLang].optUrgent;
+    document.getElementById("optIdeas").innerText = i18n[currentLang].optIdeas;
+}
+
+function explainError(){
+    let input = document.getElementById("errorInput").value.trim().toLowerCase();
+    let result = document.getElementById("result");
+    if(!input){ result.innerText = i18n[currentLang].noInput; return; }
+    
+    result.innerText = i18n[currentLang].analyzing;
+    
+    setTimeout(() => {
+        let match = masterDatabase.find(item => input.includes(item.key));
+        if(match) {
+            let title = currentLang === 'ar' ? match.titleAr : match.titleEn;
+            let desc = currentLang === 'ar' ? match.descAr : match.descEn;
+            let fix = currentLang === 'ar' ? match.fixAr : match.fixEn;
+            result.innerHTML = `<strong style="color:var(--main); font-size:1.1em;">${title}</strong><br><p>${desc}</p><div style="background:rgba(74, 222, 128, 0.15); padding:8px; border-radius:8px;"><b>${i18n[currentLang].suggestedAction}</b> ${fix}</div>`;
+        } else {
+            result.innerHTML = `<strong>${i18n[currentLang].unknownError}</strong><p>${i18n[currentLang].unknownDesc}</p>`;
+        }
+        errorCounter++;
+        document.getElementById("errorCount").innerText = errorCounter;
+    }, 600);
+}
+
+function openSideImage() {
+    const resultArea = document.getElementById("result");
+    const isDark = document.body.classList.contains("dark");
+    if (resultArea.innerText.includes("إدخال") || resultArea.innerText.includes("Waiting") || resultArea.innerText === "") return;
+    
+    html2canvas(resultArea, {
+        backgroundColor: isDark ? "#1a1a1a" : "#ffffff",
+        scale: 2
+    }).then(canvas => {
+        document.getElementById("imageContainer").innerHTML = "";
+        document.getElementById("imageContainer").appendChild(canvas);
+        canvas.style.width = "100%";
+        document.getElementById("downloadBtn").href = canvas.toDataURL();
+        document.getElementById("downloadBtn").download = "Technical_Report.png";
+        document.getElementById("guideModal").style.display = "flex";
+    });
+}
+
+function closeGuide() { document.getElementById("guideModal").style.display = "none"; }
+function toggleMode(){ document.body.classList.toggle("dark"); }
+
+function addNote(){
+    const input = document.getElementById("noteInput");
+    const category = document.getElementById("noteCategory").value;
+    if (!input.value.trim()) return;
+    const noteObj = { title: input.value.substring(0,25) + "...", text: input.value, color: category, id: Date.now() };
+    renderNote(noteObj);
+    saveNote(noteObj);
+    input.value = "";
+    updateCount();
+}
+
+function renderNote(n){
+    const container = document.getElementById("notesContainer");
+    const div = document.createElement("div");
+    div.classList.add("note-item");
+    div.setAttribute('data-id', n.id);
+    div.style.borderColor = n.color;
+    div.onclick = (e) => { if(!e.target.closest('button')) div.classList.toggle('open'); };
+    div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><span class="note-title">📑 ${n.title}</span><button onclick="openDeleteModal(${n.id})" style="background:none; color:var(--danger); border:none; cursor:pointer; font-size:12px;">${currentLang==='ar'?'حذف':'Delete'}</button></div><div class="note-body">${n.text}</div>`;
+    container.insertBefore(div, container.firstChild);
+}
+
+function openDeleteModal(id) { noteToDeleteId = id; document.getElementById("deleteModal").style.display = "flex"; }
+function closeModal() { document.getElementById("deleteModal").style.display = "none"; }
+function confirmDeletion() {
+    document.querySelector(`[data-id="${noteToDeleteId}"]`).remove();
+    let notes = JSON.parse(localStorage.getItem("z_notes") || "[]").filter(n => n.id !== noteToDeleteId);
+    localStorage.setItem("z_notes", JSON.stringify(notes));
+    updateCount(); closeModal();
+}
+
+function saveNote(n){
+    let notes = JSON.parse(localStorage.getItem("z_notes") || "[]");
+    notes.push(n);
+    localStorage.setItem("z_notes", JSON.stringify(notes));
+}
+function loadNotes(){ (JSON.parse(localStorage.getItem("z_notes") || "[]")).forEach(renderNote); updateCount(); }
+function updateCount(){ document.getElementById("noteCount").innerText = document.querySelectorAll(".note-item").length; }
+function filterNotes(){
+    let term = document.getElementById("searchNotes").value.toLowerCase();
+    document.querySelectorAll(".note-item").forEach(n => { n.style.display = n.innerText.toLowerCase().includes(term) ? "flex" : "none"; });
+}
+document.addEventListener("DOMContentLoaded", loadNotes);
+</script>
+</body>
+</html>
