@@ -1,35 +1,47 @@
-# Zatouna AI Analyzer
+<div align="center">
 
-A lightweight browser-based tool for identifying common programming and technical error messages, explaining them in Arabic or English, and saving personal technical notes.
+# ZATOUNA AI ANALYZER
 
-**Live demo:** https://mohamed-mma.github.io/Ai-Analyser/
+**TECH ERROR ANALYSIS + LOCAL TECH NOTES**
 
-## Features
+[![LIVE DEMO](https://img.shields.io/badge/LIVE-DEMO-FFD93D?style=for-the-badge&labelColor=111111)](https://mohamed-mma.github.io/Ai-Analyser/) [![NO BACKEND](https://img.shields.io/badge/NO-BACKEND-7CC8FF?style=for-the-badge&labelColor=111111)](#)
 
-- Arabic and English interface
-- Analysis of common JavaScript and programming errors
-- Technical explanations and suggested fixes
-- Technical notes with categories and search
-- Local note storage using `localStorage`
-- Dark and light themes
-- Exportable technical summary as an image
-- Responsive layout for desktop and mobile
+</div>
 
-## Important Note
+<table>
+<tr><td width="55%" valign="top">
 
-This project is a **local rule-based demo**, not a hosted AI service. It searches its built-in error database for known messages and does not send user input to an external API.
+## ⚡ WHAT IT DOES
 
-## Tech Stack
+A browser-based tool for recognizing common programming errors, explaining fixes, and saving technical notes.
 
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- Browser `localStorage`
-- html2canvas
+- Arabic + English interface
+- Rule-based error analysis
+- Suggested fixes
+- Dark / light themes
+- Technical notes with search
+- Exportable summary
 
-## Run Locally
+</td><td width="45%" valign="top">
 
-No build step or package installation is required.
+## 🧰 STACK
+
+```text
+HTML5
+CSS3
+JAVASCRIPT
+LOCAL STORAGE
+HTML2CANVAS
+```
+
+</td></tr>
+</table>
+
+## ⚠️ HOW IT WORKS
+
+> This is a local rule-based demo, not a hosted AI service. It uses a built-in database and does not send input to an external API.
+
+## 🚀 RUN
 
 ```bash
 git clone https://github.com/mohamed-Mma/Ai-Analyser.git
@@ -37,18 +49,10 @@ cd Ai-Analyser
 python -m http.server 8080
 ```
 
-Open `http://localhost:8080` in your browser.
+Open `http://localhost:8080`.
 
-You can also open `index.html` directly in a modern browser.
+<div align="center">
 
-## Project Structure
+**Built by [Mohamed Mahmoud](https://github.com/mohamed-Mma)**
 
-```text
-Ai-Analyser/
-├── index.html
-└── README.md
-```
-
-## Author
-
-Built by [Mohamed Mahmoud](https://github.com/mohamed-Mma).
+</div>
